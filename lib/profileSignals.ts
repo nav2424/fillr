@@ -132,6 +132,31 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * Meat names still missing from the English chicken / beef / lamb list.
+ * Vegan, vegetarian, and plant-based only — poultry, venison, and deer can be halal or kosher.
+ * Flavor prefixes and suffixes stay unmatched (arôme volaille, Hähnchen-Geschmack, venison flavour).
+ * "reindeer" is not matched as deer. Short "huhn" must start a word so "schuhnummer" stays unmatched.
+ */
+const FLAVOR_MEAT_PREFIX =
+  '(?<!aromes\\s)(?<!arômes\\s)(?<!arome\\s)(?<!arôme\\s)(?<!saveurs\\s)(?<!saveur\\s)' +
+  '(?<!gouts\\s)(?<!goûts\\s)(?<!gout\\s)(?<!goût\\s)' +
+  '(?<!flavours\\s)(?<!flavour\\s)(?<!flavors\\s)(?<!flavor\\s)' +
+  '(?<!arome de\\s)(?<!arôme de\\s)(?<!saveur de\\s)(?<!gout de\\s)(?<!goût de\\s)' +
+  '(?<!geschmacks\\s)(?<!geschmack\\s)(?<!aromas\\s)(?<!aroma\\s)'
+
+const FLAVOR_MEAT_SUFFIX =
+  '(?![-\\s]*(?:aroma|arôme|aromes|arômes|geschmack|flavou?r|saveur)\\b)'
+
+const REMAINING_MEAT_PATTERN =
+  FLAVOR_MEAT_PREFIX +
+  '(?:' +
+  '(?<![0-9A-Za-z])(?:venisons?|volailles?|rehfleisch|deers?)(?![0-9A-Za-z])' +
+  '|(?<![0-9A-Za-z])huhns?(?!aroma|geschmack)[a-z]*' +
+  '|(?:haehnchens?|hähnchens?|hahnchens?|huehners?|hühners?)(?!aroma|geschmack)[a-z]*' +
+  ')' +
+  FLAVOR_MEAT_SUFFIX
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,20 +183,26 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: new RegExp(
+      `milk|eggs?\\b|meat|chicken|beef|pork|lamb|${REMAINING_MEAT_PATTERN}|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum`,
+      'i'
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
     label: 'Vegetarian',
-    conflictPattern:
-      /\bmeat\b|chicken|beef|pork|lamb|turkey|\bfish\b|shellfish|gelatin|gelatine|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|l.cysteine|e920/i,
+    conflictPattern: new RegExp(
+      `\\bmeat\\b|chicken|beef|pork|lamb|turkey|${REMAINING_MEAT_PATTERN}|\\bfish\\b|shellfish|gelatin|gelatine|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|l.cysteine|e920`,
+      'i'
+    ),
     conflictPenalty: 25,
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: new RegExp(
+      `milk|eggs?\\b|meat|chicken|beef|pork|lamb|${REMAINING_MEAT_PATTERN}|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920`,
+      'i'
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
