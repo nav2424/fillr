@@ -132,6 +132,29 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * German turkey compounds. English "turkey" does not occur in these labels.
+ * Bare "pute" is intentionally omitted: OCR reads purée / pâte as "pute"
+ * (hummus "pute de graines de sésame", "mango pute", "pute vanilla").
+ * Flavor forms stay unmatched. Not added to halal or kosher — turkey can be either.
+ * Fixed-length lookbehinds only (Hermes).
+ */
+const GERMAN_TURKEY_FLAVOR_PREFIX =
+  '(?<!geschmacks\\s)(?<!geschmack\\s)(?<!aromas\\s)(?<!aroma\\s)' +
+  '(?<!flavours\\s)(?<!flavour\\s)(?<!flavors\\s)(?<!flavor\\s)'
+
+const GERMAN_TURKEY_PATTERN =
+  GERMAN_TURKEY_FLAVOR_PREFIX +
+  '(?:' +
+  '(?<![0-9A-Za-z])puten(?!aroma|geschmack|arôme)[a-z]*' +
+  '|(?<![0-9A-Za-z])truth[aä]hn(?!aroma|geschmack|arôme)[a-zäöü]*' +
+  ')' +
+  '(?![-\\s]*(?:aroma|arôme|geschmack|flavou?r|saveur)\\b)'
+
+function withGermanTurkey(pattern: RegExp): RegExp {
+  return new RegExp(`${pattern.source}|${GERMAN_TURKEY_PATTERN}`, pattern.flags)
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,20 +181,23 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withGermanTurkey(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
     label: 'Vegetarian',
-    conflictPattern:
-      /\bmeat\b|chicken|beef|pork|lamb|turkey|\bfish\b|shellfish|gelatin|gelatine|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|l.cysteine|e920/i,
+    conflictPattern: withGermanTurkey(
+      /\bmeat\b|chicken|beef|pork|lamb|turkey|\bfish\b|shellfish|gelatin|gelatine|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|l.cysteine|e920/i
+    ),
     conflictPenalty: 25,
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withGermanTurkey(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
