@@ -132,6 +132,26 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * Bee honey on German, French, Spanish, and Italian labels.
+ * `ingredients_text_en` is often the untranslated list, so English "honey" never appears.
+ * Vegetarian, halal, and kosher stay unchanged: honey is allowed on those diets.
+ * Honigmelone is honeydew melon. Kunsthonig is invert sugar, not bee honey.
+ * "miel de agave / dattes / palma / canne" are plant syrups. "miel d'acacia" stays a hit.
+ * Fixed-length lookbehind only (Hermes).
+ */
+const PLANT_SYRUP_AFTER_MIEL =
+  String.raw`(?!\s*(?:de\s+|d['’])(?:agave|dattes?|datils?|dátile?s?|caña|cana|canne|coco|palme|palma|riz|arroz|erable|érable|yacon|maple|arce)\b)`
+
+const NON_ENGLISH_HONEY =
+  String.raw`(?:(?<!kunst)honig(?!melone)|\bmiele\b|\bmiel(?:es|s)?\b` +
+  PLANT_SYRUP_AFTER_MIEL +
+  ')'
+
+function withNonEnglishHoney(pattern: RegExp): RegExp {
+  return new RegExp(`${pattern.source}|${NON_ENGLISH_HONEY}`, pattern.flags)
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,8 +178,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withNonEnglishHoney(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -170,8 +191,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withNonEnglishHoney(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
