@@ -159,7 +159,7 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   vegan: {
     label: 'Vegan',
     conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|lactosérum|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -171,7 +171,7 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   plant_based: {
     label: 'Plant-based',
     conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|lactosérum|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
     conflictPenalty: 20,
   },
   less_processed: {
@@ -188,7 +188,8 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   halal: {
     label: 'Halal',
-    conflictPattern: /\bpork\b|bacon|ham|lard|wine\b|beer\b|rum\b|vodka|whiskey|brandy|liqueur|ethanol\b/i,
+    conflictPattern:
+      /\bpork\b|bacon|ham|lard|wine\b|beer\b|(?<!\p{L})rum(?!\p{L})|vodka|whiskey|brandy|liqueur|ethanol\b/iu,
     conflictPenalty: 22,
   },
   paleo: {
