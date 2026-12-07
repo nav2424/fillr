@@ -132,6 +132,38 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * German dairy and egg spellings. English milk / yogurt / cheese / cream / egg / whey
+ * do not match these, and the safety haystack is not translated.
+ * Vegetarian, halal, and kosher still allow dairy and eggs.
+ * Plant milks, lactic acid, milk-free claims, and flavor-only words stay out.
+ */
+const PLANT_MILK_PREFIX =
+  'kokos|kokos-|kokos |mandel|mandel-|mandel |haselnuss|haselnuss-|haselnuss |nuss|nuss-|nuss |soja|soja-|soja |hafer|hafer-|hafer |reis|reis-|reis |dinkel|dinkel-|dinkel |erbsen|erbsen-|erbsen |erbse|erbse-|erbse |hanf|hanf-|hanf |cashew|cashew-|cashew |lupinen|lupinen-|lupinen |lupine|lupine-|lupine |pflanzen|pflanzen-|pflanzen |pflanzliche '
+
+const GERMAN_DAIRY_AND_EGG_CONFLICT = [
+  `(?<!${PLANT_MILK_PREFIX})milch(?!s[äÄ]ure)(?!saure)(?!alternative)(?!ersatz)(?!frei)`,
+  `(?<!${PLANT_MILK_PREFIX})jogh?urt(?![- ]?geschmack)(?![- ]?aroma)(?!alternative)`,
+  `(?<!${PLANT_MILK_PREFIX})quark(?![- ]?geschmack)(?![- ]?aroma)(?!alternative)`,
+  '(?<!hafer|hafer-|hafer |soja|soja-|soja |kokos|kokos-|kokos |mandel|mandel-|mandel |reis|reis-|reis )(?:schlag[- ]?sahne|kaffee[- ]?sahne|saure sahne|sauerrahm)',
+  'k[äÄ]se(?![- ]?geschmack)(?![- ]?aroma)(?!alternative)',
+  '(?<![a-zäöüß])eier(?![a-zäöüß])',
+  'eigelb',
+  'molke',
+].join('|')
+
+const VEGAN_CONFLICT_PATTERN = new RegExp(
+  'milk|eggs?\\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum|' +
+    GERMAN_DAIRY_AND_EGG_CONFLICT,
+  'i'
+)
+
+const PLANT_BASED_CONFLICT_PATTERN = new RegExp(
+  'milk|eggs?\\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|' +
+    GERMAN_DAIRY_AND_EGG_CONFLICT,
+  'i'
+)
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,8 +190,7 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: VEGAN_CONFLICT_PATTERN,
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -170,8 +201,7 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: PLANT_BASED_CONFLICT_PATTERN,
     conflictPenalty: 20,
   },
   less_processed: {
