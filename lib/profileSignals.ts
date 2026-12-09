@@ -132,6 +132,21 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * French cheese. English `cheese` does not match `fromage`.
+ * Flavor phrases (`arôme fromage`, `goût de fromage`, `saveur fromage`) are not cheese.
+ * `fromagerie` and `fromager` do not match.
+ */
+const FRENCH_FROMAGE_FLAVOR =
+  "(?:ar[oô]mes?|ar[oô]matisante?s?|go[uû]ts?|saveurs?|parfums?|flavou?rs?)"
+
+const FRENCH_FROMAGE_CONFLICT =
+  `(?<![a-zàâäéèêëïîôùûüç])(?<!${FRENCH_FROMAGE_FLAVOR}\\s+)(?<!${FRENCH_FROMAGE_FLAVOR}\\s+de\\s+)(?<!${FRENCH_FROMAGE_FLAVOR}\\s+d['’]\\s*)fromages?(?![a-zàâäéèêëïîôùûüç])`
+
+function withFrenchFromage(pattern: RegExp): RegExp {
+  return new RegExp(`${pattern.source}|${FRENCH_FROMAGE_CONFLICT}`, pattern.flags)
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,8 +173,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withFrenchFromage(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -170,8 +186,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withFrenchFromage(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
