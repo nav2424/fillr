@@ -132,6 +132,24 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * French yogurt and dairy solids. English `yogurt` / `milk` do not match
+ * `yaourt`, `yogourt`, or `laitière`.
+ * Flavor phrases (`arôme yaourt`) and culture phrases (`ferments de yaourt`
+ * on a soy base) are not yogurt. Vegetarian, halal, and kosher allow dairy.
+ */
+const FRENCH_YOGURT_FLAVOR =
+  "(?:ar[oô]mes?|ar[oô]matisante?s?|go[uû]ts?|saveurs?|parfums?|flavou?rs?)"
+const FRENCH_YOGURT_CULTURE = "ferments?\\s+de\\s+"
+const FRENCH_YOGURT_OR_DAIRY_SOLID = [
+  `(?<![a-zàâäéèêëïîôùûüç])(?<!${FRENCH_YOGURT_FLAVOR}\\s+)(?<!${FRENCH_YOGURT_FLAVOR}\\s+de\\s+)(?<!${FRENCH_YOGURT_FLAVOR}\\s+d['’]\\s*)(?<!${FRENCH_YOGURT_CULTURE})(?:yaourts?|yogourts?)(?![a-zàâäéèêëïîôùûüç])`,
+  `(?<![a-zàâäéèêëïîôùûüç])laiti[eè]re?s?(?![a-zàâäéèêëïîôùûüç])`,
+].join('|')
+
+function withFrenchYogurtOrDairySolid(pattern: RegExp): RegExp {
+  return new RegExp(`${pattern.source}|${FRENCH_YOGURT_OR_DAIRY_SOLID}`, pattern.flags)
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,8 +176,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withFrenchYogurtOrDairySolid(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -170,8 +189,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withFrenchYogurtOrDairySolid(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
