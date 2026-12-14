@@ -132,6 +132,25 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * Spanish milk and egg. The safety haystack keeps `ingredients_text_en` even
+ * when that field is still Spanish, and English `milk` / `egg` do not match
+ * `leche` or `huevo`.
+ * Plant milks (`leche de coco`, `almendra(s)`, `avena`, `soja` / `soya`, `arroz`)
+ * are not dairy. `arroz con leche` still is. Vegetarian, halal, and kosher
+ * allow milk and eggs.
+ */
+const SPANISH_PLANT_MILK = 'cocos?|almendras?|avenas?|sojas?|soyas?|arroz'
+const SPANISH_WORD = 'a-záéíóúüñ'
+const SPANISH_MILK_OR_EGG = [
+  `(?<![${SPANISH_WORD}])leches?(?![${SPANISH_WORD}])(?!\\s+de\\s+(?:${SPANISH_PLANT_MILK})(?![${SPANISH_WORD}]))`,
+  `(?<![${SPANISH_WORD}])huevos?(?![${SPANISH_WORD}])`,
+].join('|')
+
+function withSpanishMilkOrEgg(pattern: RegExp): RegExp {
+  return new RegExp(`${pattern.source}|${SPANISH_MILK_OR_EGG}`, pattern.flags)
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,8 +177,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withSpanishMilkOrEgg(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -170,8 +190,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withSpanishMilkOrEgg(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
