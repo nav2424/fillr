@@ -132,6 +132,26 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * Italian milk and egg. The safety haystack keeps `ingredients_text_en` even
+ * when that field is still Italian, and falls back to `ingredients_text`.
+ * English `milk` / `egg` do not match `latte` or `uova` / `uovo`.
+ * `crema` does not match `cream`, and `caglio` is not rennet.
+ * Plant milks (`latte di soia`, `cocco`, `mandorla` / `mandorle`, `avena`,
+ * `riso`, and `latte vegetale`, including `d'` forms) are not dairy.
+ * Vegetarian, halal, and kosher allow milk and eggs.
+ */
+const ITALIAN_PLANT_MILK = 'soia|cocco|mandorl[ae]|avena|riso'
+const ITALIAN_WORD = 'a-zàèéìíîòóùú'
+const ITALIAN_MILK_OR_EGG = [
+  `(?<![${ITALIAN_WORD}])lattes?(?![${ITALIAN_WORD}])(?!\\s+d['’]?\\s*(?:${ITALIAN_PLANT_MILK})(?![${ITALIAN_WORD}]))(?!\\s+di\\s+(?:${ITALIAN_PLANT_MILK})(?![${ITALIAN_WORD}]))(?!\\s+vegetale(?![${ITALIAN_WORD}]))`,
+  `(?<![${ITALIAN_WORD}])uov[ao](?![${ITALIAN_WORD}])`,
+].join('|')
+
+function withItalianMilkOrEgg(pattern: RegExp): RegExp {
+  return new RegExp(`${pattern.source}|${ITALIAN_MILK_OR_EGG}`, pattern.flags)
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,8 +178,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withItalianMilkOrEgg(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -170,8 +191,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withItalianMilkOrEgg(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
