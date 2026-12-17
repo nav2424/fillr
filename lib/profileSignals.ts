@@ -132,6 +132,22 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * Portuguese and Brazilian eggs. The safety haystack keeps
+ * `ingredients_text_en` even when Open Food Facts stored that field in
+ * Portuguese, and falls back to `ingredients_text` when the English field
+ * is empty. English `egg` does not match `ovo` / `ovos`. `galinha` does
+ * not match `chicken`.
+ * Whole tokens only, so `novo`, `Ovomaltine`, and `uovo` stay clear.
+ * Vegetarian, halal, and kosher allow eggs.
+ */
+const PORTUGUESE_WORD = 'A-Za-zÀÁÂÃÉÊÍÓÔÕÚÇàáâãéêíóôõúç'
+const PORTUGUESE_EGG = `(?<![${PORTUGUESE_WORD}])ovos?(?![${PORTUGUESE_WORD}])`
+
+function withPortugueseEgg(pattern: RegExp): RegExp {
+  return new RegExp(`${pattern.source}|${PORTUGUESE_EGG}`, pattern.flags)
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,8 +174,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withPortugueseEgg(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -170,8 +187,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withPortugueseEgg(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
