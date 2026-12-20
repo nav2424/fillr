@@ -132,6 +132,43 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * Portuguese and Brazilian cheese. The safety haystack keeps
+ * `ingredients_text_en` even when Open Food Facts stored that field in
+ * Portuguese, and falls back to `ingredients_text` when the English field
+ * is empty. English `cheese` does not match `queijo` / `queijos`.
+ * Whole tokens only, so `Queijoveg` stays clear. Flavor lines such as
+ * `sabor queijo` and `aroma ... de queijo` stay clear. Vegetarian, halal,
+ * and kosher allow cheese.
+ */
+const PORTUGUESE_WORD = 'A-Za-zÀÁÂÃÉÊÍÓÔÕÚÇàáâãéêíóôõúç'
+const PORTUGUESE_CHEESE = `(?<![${PORTUGUESE_WORD}])queijos?(?![${PORTUGUESE_WORD}])`
+const PORTUGUESE_CHEESE_TOKEN = new RegExp(PORTUGUESE_CHEESE, 'i')
+const PORTUGUESE_CHEESE_FLAVOR = new RegExp(
+  String.raw`(?:sabor(?:\s+a|\s+de)?|aroma(?:\s+(?!(?:de|a)\b)\S+){0,8}\s+(?:de|a)|condimento(?:\s+\S+){0,6}\s+sabor)\s+${PORTUGUESE_CHEESE}(?:\s+(?:cheddar|provolone|parmes[aã]o|prato|mussarela|muçarela|gorgonzola|quark|minas|coalho))?`,
+  'gi'
+)
+const PORTUGUESE_PLANT_CHEESE = new RegExp(
+  String.raw`${PORTUGUESE_CHEESE}\s+(?:veganos?|vegeta(?:l|is)|de\s+soja)`,
+  'gi'
+)
+
+function withPortugueseCheese(pattern: RegExp): RegExp {
+  const combined = new RegExp(`${pattern.source}|${PORTUGUESE_CHEESE}`, pattern.flags)
+  combined.test = (value: string) => {
+    const text = String(value ?? '')
+    if (pattern.test(text)) return true
+    PORTUGUESE_CHEESE_FLAVOR.lastIndex = 0
+    PORTUGUESE_PLANT_CHEESE.lastIndex = 0
+    const withoutFlavor = text
+      .replace(PORTUGUESE_CHEESE_FLAVOR, ' ')
+      .replace(PORTUGUESE_PLANT_CHEESE, ' ')
+    PORTUGUESE_CHEESE_TOKEN.lastIndex = 0
+    return PORTUGUESE_CHEESE_TOKEN.test(withoutFlavor)
+  }
+  return combined
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,8 +195,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withPortugueseCheese(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -170,8 +208,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withPortugueseCheese(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
