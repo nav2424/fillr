@@ -132,6 +132,53 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * Portuguese and Brazilian butter. The safety haystack keeps
+ * `ingredients_text_en` even when Open Food Facts stored that field in
+ * Portuguese, and falls back to `ingredients_text` when the English field
+ * is empty. English `butter` does not match `manteiga` / `manteigas`.
+ * Whole tokens only. Flavor lines such as `sabor manteiga` and
+ * `aroma ... de manteiga` stay clear. Plant butters (`manteiga de cacau`,
+ * `manteiga de amendoim`, `manteiga de coco`) and `feijão manteiga` stay
+ * clear. Vegetarian, halal, and kosher allow butter.
+ */
+const PORTUGUESE_WORD = 'A-Za-zÀÁÂÃÉÊÍÓÔÕÚÇàáâãéêíóôõúç'
+const PORTUGUESE_BUTTER = `(?<![${PORTUGUESE_WORD}])manteigas?(?![${PORTUGUESE_WORD}])`
+const PORTUGUESE_BUTTER_TOKEN = new RegExp(PORTUGUESE_BUTTER, 'i')
+const PORTUGUESE_BUTTER_FLAVOR = new RegExp(
+  String.raw`(?:sabor(?:\s+a|\s+de)?|preparado(?:\s+\S+){0,4}\s+sabor(?:\s+a|\s+de)?|aroma(?:\s+(?!(?:de|a)\b)\S+){0,8}\s+(?:de|a)|aromatizante(?:\s+(?!(?:de|a)\b)\S+){0,8}\s+(?:de|a))\s+${PORTUGUESE_BUTTER}`,
+  'gi'
+)
+const PORTUGUESE_PLANT_BUTTER = new RegExp(
+  String.raw`${PORTUGUESE_BUTTER}\s+(?:de\s+(?:cacau|amendoim|coco|karit[eé]|castanhas?|am[eê]ndoas?|avel[aã]s?|nozes?|macad[aâ]mias?|girassol|sementes?)|vegeta(?:l|is)|veganas?)`,
+  'gi'
+)
+const PORTUGUESE_BUTTER_BEAN = new RegExp(String.raw`feij(?:ã|a)o\s+${PORTUGUESE_BUTTER}`, 'gi')
+const PORTUGUESE_BUTTER_COMPARISON = new RegExp(
+  String.raw`(?:do\s+)?que\s+a\s+${PORTUGUESE_BUTTER}|comparar(?:\s+\S+){0,8}\s+${PORTUGUESE_BUTTER}(?:\s+l[aá]ctea)?`,
+  'gi'
+)
+
+function withPortugueseButter(pattern: RegExp): RegExp {
+  const combined = new RegExp(`${pattern.source}|${PORTUGUESE_BUTTER}`, pattern.flags)
+  combined.test = (value: string) => {
+    const text = String(value ?? '')
+    if (pattern.test(text)) return true
+    PORTUGUESE_BUTTER_FLAVOR.lastIndex = 0
+    PORTUGUESE_PLANT_BUTTER.lastIndex = 0
+    PORTUGUESE_BUTTER_BEAN.lastIndex = 0
+    PORTUGUESE_BUTTER_COMPARISON.lastIndex = 0
+    const withoutExcluded = text
+      .replace(PORTUGUESE_BUTTER_FLAVOR, ' ')
+      .replace(PORTUGUESE_PLANT_BUTTER, ' ')
+      .replace(PORTUGUESE_BUTTER_BEAN, ' ')
+      .replace(PORTUGUESE_BUTTER_COMPARISON, ' ')
+    PORTUGUESE_BUTTER_TOKEN.lastIndex = 0
+    return PORTUGUESE_BUTTER_TOKEN.test(withoutExcluded)
+  }
+  return combined
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,8 +205,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withPortugueseButter(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -170,8 +218,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withPortugueseButter(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
