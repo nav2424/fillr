@@ -132,6 +132,50 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * Portuguese and Brazilian yogurt. The safety haystack keeps
+ * `ingredients_text_en` even when Open Food Facts stored that field in
+ * Portuguese, and falls back to `ingredients_text` when the English field
+ * is empty. English `yogurt` / `yoghurt` does not match `iogurte` /
+ * `iogurtes`. Whole tokens only. Flavor lines such as `sabor a iogurte`
+ * stay clear. Plant yogurts (`iogurte de soja`, `iogurte vegetal`) and
+ * culture lines (`culturas de iogurte`) stay clear. Vegetarian, halal,
+ * and kosher allow yogurt.
+ */
+const PORTUGUESE_WORD = 'A-Za-zÀÁÂÃÉÊÍÓÔÕÚÇàáâãéêíóôõúç'
+const PORTUGUESE_YOGURT = `(?<![${PORTUGUESE_WORD}])iogurtes?(?![${PORTUGUESE_WORD}])`
+const PORTUGUESE_YOGURT_TOKEN = new RegExp(PORTUGUESE_YOGURT, 'i')
+const PORTUGUESE_YOGURT_FLAVOR = new RegExp(
+  String.raw`(?:sabor(?:\s+a|\s+de)?|preparado(?:\s+\S+){0,4}\s+sabor(?:\s+a|\s+de)?|aroma(?:\s+(?!(?:de|a)\b)\S+){0,8}\s+(?:de|a)|aromatizante(?:\s+(?!(?:de|a)\b)\S+){0,8}\s+(?:de|a))\s+${PORTUGUESE_YOGURT}`,
+  'gi'
+)
+const PORTUGUESE_PLANT_YOGURT = new RegExp(
+  String.raw`${PORTUGUESE_YOGURT}\s+(?:de\s+(?:soja|coco|cocos|aveia|arroz|am[eê]ndoas?|amendoas?|castanhas?(?:\s+de\s+caju)?|caju)|vegeta(?:l|is)|vegan[oa]s?)`,
+  'gi'
+)
+const PORTUGUESE_YOGURT_CULTURE = new RegExp(
+  String.raw`(?:culturas?|fermentos?)\s+de\s+${PORTUGUESE_YOGURT}`,
+  'gi'
+)
+
+function withPortugueseYogurt(pattern: RegExp): RegExp {
+  const combined = new RegExp(`${pattern.source}|${PORTUGUESE_YOGURT}`, pattern.flags)
+  combined.test = (value: string) => {
+    const text = String(value ?? '')
+    if (pattern.test(text)) return true
+    PORTUGUESE_YOGURT_FLAVOR.lastIndex = 0
+    PORTUGUESE_PLANT_YOGURT.lastIndex = 0
+    PORTUGUESE_YOGURT_CULTURE.lastIndex = 0
+    const withoutExcluded = text
+      .replace(PORTUGUESE_YOGURT_FLAVOR, ' ')
+      .replace(PORTUGUESE_PLANT_YOGURT, ' ')
+      .replace(PORTUGUESE_YOGURT_CULTURE, ' ')
+    PORTUGUESE_YOGURT_TOKEN.lastIndex = 0
+    return PORTUGUESE_YOGURT_TOKEN.test(withoutExcluded)
+  }
+  return combined
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,8 +202,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withPortugueseYogurt(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -170,8 +215,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withPortugueseYogurt(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
