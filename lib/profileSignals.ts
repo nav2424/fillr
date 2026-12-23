@@ -132,6 +132,46 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * Portuguese, Brazilian, and Spanish cream. The safety haystack keeps
+ * `ingredients_text_en` even when Open Food Facts stored that field in
+ * Portuguese, and falls back to `ingredients_text` when the English field
+ * is empty. English `cream` does not match `nata` / `natas`. Whole tokens
+ * only. Flavor lines such as `sabor a nata` stay clear. Coconut gel
+ * (`nata de coco`, `coconut nata`) and plant creams (`nata vegetal`) stay
+ * clear. Vegetarian, halal, and kosher allow cream.
+ */
+const PORTUGUESE_WORD = 'A-Za-zÀÁÂÃÉÊÍÓÔÕÚÇàáâãéêíóôõúç'
+const PORTUGUESE_CREAM = `(?<![${PORTUGUESE_WORD}])natas?(?![${PORTUGUESE_WORD}])`
+const PORTUGUESE_CREAM_TOKEN = new RegExp(PORTUGUESE_CREAM, 'i')
+const PORTUGUESE_CREAM_FLAVOR = new RegExp(
+  String.raw`(?:sabor(?:\s+a|\s+de)?|preparado(?:\s+\S+){0,4}\s+sabor(?:\s+a|\s+de)?|aroma(?:\s+(?!(?:de|a)\b)\S+){0,8}\s+(?:de|a)|aromatizante(?:\s+(?!(?:de|a)\b)\S+){0,8}\s+(?:de|a))\s+${PORTUGUESE_CREAM}`,
+  'gi'
+)
+const PORTUGUESE_PLANT_CREAM = new RegExp(
+  String.raw`${PORTUGUESE_CREAM}\s+(?:de\s+(?:coco|cocos|soja|aveia|arroz|am[eê]ndoas?|amendoas?|castanhas?(?:\s+de\s+caju)?|caju)|vegeta(?:l|is)|vegan[oa]s?)`,
+  'gi'
+)
+const COCONUT_NATA = new RegExp(String.raw`coconut\s+${PORTUGUESE_CREAM}`, 'gi')
+
+function withPortugueseCream(pattern: RegExp): RegExp {
+  const combined = new RegExp(`${pattern.source}|${PORTUGUESE_CREAM}`, pattern.flags)
+  combined.test = (value: string) => {
+    const text = String(value ?? '')
+    if (pattern.test(text)) return true
+    PORTUGUESE_CREAM_FLAVOR.lastIndex = 0
+    PORTUGUESE_PLANT_CREAM.lastIndex = 0
+    COCONUT_NATA.lastIndex = 0
+    const withoutExcluded = text
+      .replace(PORTUGUESE_CREAM_FLAVOR, ' ')
+      .replace(PORTUGUESE_PLANT_CREAM, ' ')
+      .replace(COCONUT_NATA, ' ')
+    PORTUGUESE_CREAM_TOKEN.lastIndex = 0
+    return PORTUGUESE_CREAM_TOKEN.test(withoutExcluded)
+  }
+  return combined
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,8 +198,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withPortugueseCream(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
@@ -170,8 +211,9 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withPortugueseCream(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
