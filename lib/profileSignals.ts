@@ -132,6 +132,38 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * Italian cheese lists animal rennet as `caglio`. The safety haystack is not
+ * translated, and English `rennet` does not match. Microbial and vegetable
+ * coagulants stay clear. Halal and kosher do not use this token.
+ */
+const ITALIAN_WORD = 'A-Za-zÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ'
+const ITALIAN_RENNET = `(?<![${ITALIAN_WORD}])caglio(?![${ITALIAN_WORD}])`
+const ITALIAN_RENNET_TOKEN = new RegExp(ITALIAN_RENNET, 'i')
+const ITALIAN_RENNET_EXCLUSIONS = [
+  new RegExp(
+    String.raw`${ITALIAN_RENNET}\s+(?:microbic[oaie]|microbian[oaie]|vegetal[ei]|di\s+origine\s+microbica|di\s+origine\s+vegetale)`,
+    'gi'
+  ),
+  new RegExp(String.raw`(?:senza|without)\s+${ITALIAN_RENNET}`, 'gi'),
+]
+
+function withItalianRennet(pattern: RegExp): RegExp {
+  const combined = new RegExp(`${pattern.source}|${ITALIAN_RENNET}`, pattern.flags)
+  combined.test = (value: string) => {
+    const text = String(value ?? '')
+    if (pattern.test(text)) return true
+    let stripped = text
+    for (const exclusion of ITALIAN_RENNET_EXCLUSIONS) {
+      exclusion.lastIndex = 0
+      stripped = stripped.replace(exclusion, ' ')
+    }
+    ITALIAN_RENNET_TOKEN.lastIndex = 0
+    return ITALIAN_RENNET_TOKEN.test(stripped)
+  }
+  return combined
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,20 +190,23 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withItalianRennet(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
     label: 'Vegetarian',
-    conflictPattern:
-      /\bmeat\b|chicken|beef|pork|lamb|turkey|\bfish\b|shellfish|gelatin|gelatine|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|l.cysteine|e920/i,
+    conflictPattern: withItalianRennet(
+      /\bmeat\b|chicken|beef|pork|lamb|turkey|\bfish\b|shellfish|gelatin|gelatine|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|l.cysteine|e920/i
+    ),
     conflictPenalty: 25,
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withItalianRennet(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
