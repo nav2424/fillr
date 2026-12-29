@@ -14,6 +14,11 @@ export const BUILTIN_ALLERGENS: BuiltinAllergen[] = [
       'sodium caseinate', 'calcium caseinate', 'milk protein', 'milk solids',
       'nonfat dry milk', 'dry milk', 'evaporated milk', 'condensed milk',
       'lait', 'lactosérum', 'caséine', 'beurre', 'crème', 'fromage',
+      'melk', 'helmelk', 'lettmelk', 'skummetmelk', 'kjernemelk', 'tørrmelk',
+      'melkepulver', 'melkpulver', 'helmelkpulver', 'helmelkspulver',
+      'skummetmelkpulver', 'skummetmelkspulver', 'melkefett', 'melkeprotein',
+      'melkeproteiner', 'myse', 'mysepulver', 'myseprodukt', 'ost', 'hvitost',
+      'brunost', 'ostpulver', 'smør', 'fløte', 'kremfløte', 'rømme',
       'mozzarella', 'cheddar', 'ricotta', 'mascarpone', 'parmesan cheese', 'parmesan',
       'cottage cheese', 'cream cheese', 'sour cream', 'yogurt', 'yoghurt', 'kefir', 'buttermilk',
       'ghee', 'curds', 'milkfat solids', 'anhydrous milkfat', 'rennet casein',
@@ -27,7 +32,8 @@ export const BUILTIN_ALLERGENS: BuiltinAllergen[] = [
     synonyms: [
       'egg', 'eggs', 'egg white', 'egg yolk', 'albumen', 'albumin', 'mayonnaise',
       'ovalbumin', 'ovomucoid', 'lysozyme', 'egg powder', 'dried egg',
-      'œuf', 'oeuf', 'oeufs', "blanc d'œuf", "jaune d'œuf"
+      'œuf', 'oeuf', 'oeufs', "blanc d'œuf", "jaune d'œuf",
+      'eggehvite', 'eggeplomme', 'eggepulver',
     ],
   },
   {
@@ -45,6 +51,8 @@ export const BUILTIN_ALLERGENS: BuiltinAllergen[] = [
       "brewer's yeast", 'brewers yeast', 'triticale', 'farro', 'einkorn', 'emmer',
       'blé', 'farine de blé', 'farine de froment', 'semoule', 'gluten', 'orge', 'seigle',
       'harina de trigo', 'salsa de soja',
+      'hvete', 'hvetemel', 'sammalt hvete', 'durumhvete', 'hvetestivelse',
+      'hveteprotein', 'hvetekli', 'bygg', 'byggmel', 'rug', 'rugmel',
     ],
     gluten_as_wheat: true,
   },
@@ -65,7 +73,8 @@ export const BUILTIN_ALLERGENS: BuiltinAllergen[] = [
     name: 'Peanuts',
     synonyms: [
       'peanut', 'peanuts', 'groundnut', 'arachis', 'arachide', 'peanut oil', 'peanut butter',
-      'peanut flour', 'peanut protein', 'cacahuète', 'cacahuètes'
+      'peanut flour', 'peanut protein', 'cacahuète', 'cacahuètes',
+      'peanøtt', 'peanøtter', 'peanøttsmør', 'peanøttolje',
     ],
   },
   {
@@ -79,7 +88,11 @@ export const BUILTIN_ALLERGENS: BuiltinAllergen[] = [
       'chestnut', 'chestnuts', 'marzipan', 'praline', 'nougat', 'gianduja', 'frangipane',
       'nutella', 'hazelnut paste', 'almond paste', 'cashew butter', 'almond butter',
       'amande', 'noisette', 'noix de cajou', 'noix de Grenoble', 'pacane',
-      'pistache', 'pignon', 'châtaigne'
+      'pistache', 'pignon', 'châtaigne',
+      'mandel', 'mandler', 'hasselnøtt', 'hasselnøtter', 'hasselnøttkjerner',
+      'valnøtt', 'valnøtter', 'kasjunøtt', 'kasjunøtter', 'cashewnøtter',
+      'pekannøtt', 'pekannøtter', 'pistasj', 'pistasjnøtter', 'paranøtt',
+      'paranøtter', 'nøtter',
     ],
   },
   {
@@ -89,7 +102,9 @@ export const BUILTIN_ALLERGENS: BuiltinAllergen[] = [
       'fish', 'anchovy', 'anchovies', 'salmon', 'tuna', 'cod', 'haddock',
       'tilapia', 'trout', 'sardine', 'sardines', 'halibut', 'flounder',
       'fish oil', 'fish sauce', 'fish paste', 'fish extract',
-      'poisson', 'anchois', 'saumon', 'thon', 'morue', 'sardine'
+      'poisson', 'anchois', 'saumon', 'thon', 'morue', 'sardine',
+      'fisk', 'fiskeolje', 'fiskesaus', 'laks', 'ørret', 'regnbueørret',
+      'torsk', 'sei', 'hyse', 'kvitlaks', 'makrell', 'sild', 'ansjos',
     ],
   },
   {
@@ -98,7 +113,8 @@ export const BUILTIN_ALLERGENS: BuiltinAllergen[] = [
     synonyms: [
       'sesame', 'sesame seeds', 'sesame seed', 'tahini', 'tahina',
       'benne', 'gingelly', 'simsim', 'sesame oil', 'sesame paste',
-      'sésame', 'graines de sésame', 'tahin', 'halva', 'halvah'
+      'sésame', 'graines de sésame', 'tahin', 'halva', 'halvah',
+      'sesam', 'sesamfrø', 'sesamolje',
     ],
   },
   {
@@ -109,7 +125,9 @@ export const BUILTIN_ALLERGENS: BuiltinAllergen[] = [
       'clam', 'clams', 'mussel', 'mussels', 'oyster', 'oysters',
       'scallop', 'scallops', 'squid', 'octopus', 'crawfish', 'crayfish',
       'crustacean', 'crustaceans', 'mollusk', 'mollusks',
-      'crevette', 'crabe', 'homard', 'huître', 'crustacés', 'mollusques'
+      'crevette', 'crabe', 'homard', 'huître', 'crustacés', 'mollusques',
+      'reke', 'reker', 'krabbe', 'hummer', 'blåskjell', 'kamskjell',
+      'østers', 'skalldyr', 'krepsdyr',
     ],
   },
   {
@@ -226,6 +244,15 @@ export const CELIAC_RULES = {
       'cebada',
       'centeno',
       'salsa de soja',
+      'hvete',
+      'hvetemel',
+      'hvetestivelse',
+      'hveteprotein',
+      'hvetekli',
+      'bygg',
+      'byggmel',
+      'rug',
+      'rugmel',
     ],
     severity: 'AVOID' as const,
     signalType: 'EXPLICIT_GRAIN' as const,
@@ -265,6 +292,10 @@ export const CELIAC_RULES = {
       'contiene gluten',
       'contiene cebada',
       'contiene centeno',
+      'inneholder gluten',
+      'inneholder: gluten',
+      'inneholder hvete',
+      'inneholder: hvete',
     ],
     severity: 'AVOID' as const,
     signalType: 'ALLERGEN_SECTION' as const,
@@ -334,6 +365,7 @@ export const CELIAC_RULES = {
     'wheat-free',
     'gluten-free wheat starch',
     'buckwheat',
+    'boghvete',
     'wheatgrass',
     'orgeat',
     'gluten-free soy sauce',
