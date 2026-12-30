@@ -132,6 +132,45 @@ export const SENSITIVITY_SIGNALS: Record<string, SensitivitySignal> = {
 
 // --- PREFERENCE SIGNALS -----------------------------------------------------
 
+/**
+ * Norwegian cheese lists animal rennet as `løpe`, `løype`, `osteløpe`,
+ * `kalveløpe`, or `kalveløype`. The safety haystack is not translated, and
+ * English `rennet` does not match. Norwegian dairy words such as `melk` also
+ * miss English `milk`. Microbial and vegetarian coagulants stay clear. Halal
+ * and kosher do not use these tokens.
+ */
+const LATIN_WORD =
+  'A-Za-zÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ'
+const NORWEGIAN_RENNET = `(?<![${LATIN_WORD}])(?:kalveløype|kalveløpe|osteløpe|løype|løpe)(?![${LATIN_WORD}])`
+const NORWEGIAN_RENNET_TOKEN = new RegExp(NORWEGIAN_RENNET, 'i')
+const NORWEGIAN_RENNET_STEM = '(?:kalveløype|kalveløpe|osteløpe|løype|løpe)'
+const NORWEGIAN_RENNET_QUALIFIER =
+  '(?:mikrobiell(?:e|t)?|mikrobiologisk(?:e)?|vegetabilsk(?:e)?|vegetarisk(?:e)?|microbial|vegetarian)'
+const NORWEGIAN_RENNET_EXCLUSIONS = [
+  new RegExp(String.raw`${NORWEGIAN_RENNET_QUALIFIER}\s+${NORWEGIAN_RENNET_STEM}`, 'gi'),
+  new RegExp(
+    String.raw`${NORWEGIAN_RENNET_STEM}\s*[\(:]?\s*${NORWEGIAN_RENNET_QUALIFIER}\s*\)?`,
+    'gi'
+  ),
+  new RegExp(String.raw`(?:uten|without)\s+${NORWEGIAN_RENNET_STEM}`, 'gi'),
+]
+
+function withNorwegianRennet(pattern: RegExp): RegExp {
+  const combined = new RegExp(`${pattern.source}|${NORWEGIAN_RENNET}`, pattern.flags)
+  combined.test = (value: string) => {
+    const text = String(value ?? '')
+    if (pattern.test(text)) return true
+    let stripped = text
+    for (const exclusion of NORWEGIAN_RENNET_EXCLUSIONS) {
+      exclusion.lastIndex = 0
+      stripped = stripped.replace(exclusion, ' ')
+    }
+    NORWEGIAN_RENNET_TOKEN.lastIndex = 0
+    return NORWEGIAN_RENNET_TOKEN.test(stripped)
+  }
+  return combined
+}
+
 export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   high_protein: {
     label: 'High protein',
@@ -158,20 +197,23 @@ export const PREFERENCE_SIGNALS: Record<string, PreferenceSignal> = {
   },
   vegan: {
     label: 'Vegan',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i,
+    conflictPattern: withNorwegianRennet(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920|castoreum/i
+    ),
     conflictPenalty: 25,
   },
   vegetarian: {
     label: 'Vegetarian',
-    conflictPattern:
-      /\bmeat\b|chicken|beef|pork|lamb|turkey|\bfish\b|shellfish|gelatin|gelatine|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|l.cysteine|e920/i,
+    conflictPattern: withNorwegianRennet(
+      /\bmeat\b|chicken|beef|pork|lamb|turkey|\bfish\b|shellfish|gelatin|gelatine|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|l.cysteine|e920/i
+    ),
     conflictPenalty: 25,
   },
   plant_based: {
     label: 'Plant-based',
-    conflictPattern:
-      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i,
+    conflictPattern: withNorwegianRennet(
+      /milk|eggs?\b|meat|chicken|beef|pork|lamb|fish|shellfish|honey|gelatin|gelatine|whey|casein|lactose|cream|butter|cheese|yogurt|yoghurt|lard|tallow|anchov|rennet|isinglass|carmine|e120|cochineal|shellac|e904|l.cysteine|e920/i
+    ),
     conflictPenalty: 20,
   },
   less_processed: {
